@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CatalogueFrame": {
+      "additionalProperties": false,
+      "description": "The public facts shown on a search result card.",
+      "properties": {
+        "id": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "retailer": {
+          "$ref": "#/$defs/Retailer"
+        },
+        "name": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "brand": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Brand"
+        },
+        "colours": {
+          "items": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Colours",
+          "type": "array"
+        },
+        "gender": {
+          "$ref": "#/$defs/Gender"
+        },
+        "lens_mm": {
+          "maximum": 75,
+          "minimum": 30,
+          "title": "Lens Mm",
+          "type": "integer"
+        },
+        "bridge_mm": {
+          "maximum": 30,
+          "minimum": 10,
+          "title": "Bridge Mm",
+          "type": "integer"
+        },
+        "arm_mm": {
+          "anyOf": [
+            {
+              "maximum": 170,
+              "minimum": 90,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Arm Mm"
+        },
+        "price_pence": {
+          "exclusiveMinimum": 0,
+          "maximum": 500000,
+          "title": "Price Pence",
+          "type": "integer"
+        },
+        "availability": {
+          "enum": [
+            "in_stock",
+            "limited",
+            "in_store_only",
+            "unknown"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "pattern": "^https://",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "retailer",
+        "name",
+        "brand",
+        "colours",
+        "gender",
+        "lens_mm",
+        "bridge_mm",
+        "arm_mm",
+        "price_pence",
+        "availability",
+        "url"
+      ],
+      "title": "CatalogueFrame",
+      "type": "object"
+    },
+    "CatalogueGroup": {
+      "description": "The choices on the search page, each backed by its own catalogue files.",
+      "enum": [
+        "men",
+        "women",
+        "kids"
+      ],
+      "title": "CatalogueGroup",
+      "type": "string"
+    },
+    "Gender": {
+      "enum": [
+        "men",
+        "women",
+        "unisex",
+        "unknown"
+      ],
+      "title": "Gender",
+      "type": "string"
+    },
+    "Retailer": {
+      "enum": [
+        "asda",
+        "selectspecs",
+        "vision_express",
+        "scrivens",
+        "direct_sight",
+        "glasses2you",
+        "perfect_glasses",
+        "feel_good_contacts"
+      ],
+      "title": "Retailer",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One downloadable file of frames for a search group.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "group": {
+      "$ref": "#/$defs/CatalogueGroup"
+    },
+    "frames": {
+      "items": {
+        "$ref": "#/$defs/CatalogueFrame"
+      },
+      "title": "Frames",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "group",
+    "frames"
+  ],
+  "title": "CatalogueFile",
+  "type": "object"
+}

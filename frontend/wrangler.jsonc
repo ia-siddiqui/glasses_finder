@@ -1,0 +1,15 @@
+{
+  // Cloudflare Workers Static Assets settings. Do not deploy until every retailer in the
+  // catalogue is marked approved in backend/config/retailers.yaml, and only deploy a
+  // catalogue built without --include-prototypes.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "glasses-finder",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  },
+  // Preview addresses would be public too.
+  "workers_dev": false,
+  "preview_urls": false
+}

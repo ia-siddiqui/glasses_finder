@@ -1,0 +1,87 @@
+# Settings for each retailer. Loaded and checked by glasses_finder/config.py.
+#
+# approval: prototype = never published. Change to approved only after the
+#           retailer's terms have been reviewed or it has given permission.
+# access:   github = scraped by GitHub Actions. local = only from a home computer,
+#           because the retailer refuses GitHub's servers.
+#
+# enabled:  false = keep the settings but never contact the retailer.
+#
+# contact_url is added to the scraper's user agent so retailers can see who runs it.
+contact_url: null
+
+retailers:
+  asda:
+    name: Asda Opticians
+    start_urls: [https://opticians.asda.com/sitemap.xml]
+    # Its sitemap dates are generation times, so trust_lastmod stays off.
+    refresh_days: 1
+    probe_url: https://opticians.asda.com/glasses/details/adidas-sport-sp5072-black-53-17
+
+  selectspecs:
+    name: SelectSpecs
+    approval: approved  # Permission confirmed by the project owner on 2026-12-13.
+    # Off: it answers the scraper with a bot challenge. Permission does not change that:
+    # it must let the scraper through or supply a feed first.
+    enabled: false
+    start_urls: [https://www.selectspecs.com/sitemap.xml]
+    refresh_days: 7
+    probe_url: https://www.selectspecs.com/glasses/furla/vfu771w/ss7320.82.html
+
+  vision_express:
+    name: Vision Express
+    approval: approved  # Permission confirmed by the project owner on 2026-12-13.
+    start_urls: [https://www.visionexpress.com/sitemap.xml]
+    refresh_days: 3
+    probe_url: https://www.visionexpress.com/glasses/gucci-gg-002128/889652440156
+
+  scrivens:
+    name: Scrivens
+    approval: approved  # Permission confirmed by the project owner on 2026-12-13.
+    # Off: it worked on 2026-12-12, then blocked the 2026-12-13 run with a bot challenge.
+    # Permission does not change that: it must let the scraper through or supply a feed first.
+    enabled: false
+    # The shop's own lists, not its sitemap. They say who each frame is for, and they
+    # leave out the many old products that are still in the sitemap.
+    start_urls:
+      - https://scrivens.com/product-category/glasses/?categories[]=mens
+      - https://scrivens.com/product-category/glasses/?categories[]=womens
+      - https://scrivens.com/product-category/glasses/?categories[]=unisex
+      - https://scrivens.com/product-category/glasses/?categories[]=childrens
+    refresh_days: 2
+    trailing_slash: add
+    probe_url: https://scrivens.com/product/lr-nelson/
+
+  direct_sight:
+    name: Direct Sight
+    approval: approved  # Permission confirmed by the project owner on 2026-12-13.
+    start_urls: [https://www.directsight.co.uk/sitemap.xml]
+    refresh_days: 1
+    trust_lastmod: true
+    trailing_slash: add
+    probe_url: https://www.directsight.co.uk/glasses/hector/
+
+  glasses2you:
+    name: Glasses2You
+    start_urls: [https://www.glasses2you.co.uk/sitemap.xml]
+    refresh_days: 7
+    # Matches its robots.txt, and still applies if that rule disappears.
+    min_delay_seconds: 10
+    probe_url: https://www.glasses2you.co.uk/edward-scotts-st6204
+
+  perfect_glasses:
+    name: Perfect Glasses
+    # Its sitemap has no products, so frames are read from these listing pages.
+    start_urls:
+      - https://www.perfectglasses.co.uk/mens-glasses
+      - https://www.perfectglasses.co.uk/womens-glasses
+      - https://www.perfectglasses.co.uk/kids-glasses
+    refresh_days: 1
+    probe_url: https://www.perfectglasses.co.uk/mens-glasses
+
+  feel_good_contacts:
+    name: Feel Good Contacts
+    approval: approved  # Permission confirmed by the project owner on 2026-12-13.
+    start_urls: [https://www.feelgoodcontacts.com/sitemap.xml]
+    refresh_days: 3
+    probe_url: https://www.feelgoodcontacts.com/glasses/calvin-klein-ck21124-208-51-sand

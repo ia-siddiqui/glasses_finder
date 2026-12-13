@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CatalogueGroup": {
+      "description": "The choices on the search page, each backed by its own catalogue files.",
+      "enum": [
+        "men",
+        "women",
+        "kids"
+      ],
+      "title": "CatalogueGroup",
+      "type": "string"
+    },
+    "ManifestFile": {
+      "additionalProperties": false,
+      "description": "A catalogue file and the lens widths it covers.",
+      "properties": {
+        "path": {
+          "pattern": "^(men|women|kids)(-[0-9]+)?\\.[0-9a-f]{12}\\.json$",
+          "title": "Path",
+          "type": "string"
+        },
+        "lens": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 75,
+              "minimum": 30,
+              "type": "integer"
+            },
+            {
+              "maximum": 75,
+              "minimum": 30,
+              "type": "integer"
+            }
+          ],
+          "title": "Lens",
+          "type": "array"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "lens",
+        "count"
+      ],
+      "title": "ManifestFile",
+      "type": "object"
+    },
+    "ManifestGroup": {
+      "additionalProperties": false,
+      "description": "Size limits for a search group and the files that hold its frames.",
+      "properties": {
+        "lens": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 75,
+              "minimum": 30,
+              "type": "integer"
+            },
+            {
+              "maximum": 75,
+              "minimum": 30,
+              "type": "integer"
+            }
+          ],
+          "title": "Lens",
+          "type": "array"
+        },
+        "bridge": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 30,
+              "minimum": 10,
+              "type": "integer"
+            },
+            {
+              "maximum": 30,
+              "minimum": 10,
+              "type": "integer"
+            }
+          ],
+          "title": "Bridge",
+          "type": "array"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/ManifestFile"
+          },
+          "minItems": 1,
+          "title": "Files",
+          "type": "array"
+        }
+      },
+      "required": [
+        "lens",
+        "bridge",
+        "files"
+      ],
+      "title": "ManifestGroup",
+      "type": "object"
+    },
+    "ManifestRetailer": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Retailer"
+        },
+        "name": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "updated_at"
+      ],
+      "title": "ManifestRetailer",
+      "type": "object"
+    },
+    "Retailer": {
+      "enum": [
+        "asda",
+        "selectspecs",
+        "vision_express",
+        "scrivens",
+        "direct_sight",
+        "glasses2you",
+        "perfect_glasses",
+        "feel_good_contacts"
+      ],
+      "title": "Retailer",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The small file the website reads first. Groups without frames are left out.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "retailers": {
+      "items": {
+        "$ref": "#/$defs/ManifestRetailer"
+      },
+      "title": "Retailers",
+      "type": "array"
+    },
+    "groups": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ManifestGroup"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/CatalogueGroup"
+      },
+      "title": "Groups",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated_at",
+    "retailers",
+    "groups"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}

@@ -1,0 +1,84 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "glasses-finder"
+version = "0.1.0"
+description = "Polite scraper and static catalogue builder for glasses frame sizes."
+requires-python = ">=3.13"
+dependencies = [
+    "beautifulsoup4>=4.13",
+    "httpx[http2]>=0.28",
+    "lxml>=5.3",
+    "protego>=0.4",
+    # Minor version held because it can change the generated JSON schemas.
+    "pydantic>=2.14,<2.15",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "hypothesis>=6.120",
+    "jsonschema>=4.23",
+    "lxml-stubs>=0.5",
+    "mypy>=1.14",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "respx>=0.22",
+    "ruff>=0.9",
+    "types-pyyaml>=6.0",
+]
+
+[project.scripts]
+glasses-finder = "glasses_finder.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/glasses_finder"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-m", "not live", "--import-mode=importlib"]
+markers = [
+    "live: makes real requests to retailer websites; run manually with -m live",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["glasses_finder"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+allowed-confusables = ["×", "’"]
+select = ["E", "F", "W", "I", "N", "B", "UP", "SIM", "RUF", "PT", "C4", "PTH", "RET"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+mypy_path = "src"
+packages = ["glasses_finder"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["protego.*"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true

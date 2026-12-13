@@ -1,0 +1,165 @@
+name: Scrape
+
+# Scrapes each retailer, then builds the catalogue, and saves both to the private data
+# repository. It never runs for pull requests, so forks cannot reach the deploy key.
+#
+# Off until it is set up in the repository settings:
+#   variable DATA_REPOSITORY   the private repository, as owner/name
+#   secret   DATA_DEPLOY_KEY   a deploy key with write access to that repository only
+#
+# Logs here are public. They must only ever show counts and reasons.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      retailer:
+        description: Scrape only this retailer (blank for all)
+        type: string
+        default: ""
+      limit:
+        description: Most product pages to read per retailer (blank for the daily amount)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# Two runs at once would contact each retailer twice as often.
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: List retailers
+    if: vars.DATA_REPOSITORY != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    outputs:
+      retailers: ${{ steps.list.outputs.retailers }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet -e .
+
+      - name: List
+        id: list
+        env:
+          ONLY: ${{ inputs.retailer }}
+        run: |
+          all="$(.venv/bin/glasses-finder retailers --access github)"
+          chosen="$(jq --compact-output --arg only "$ONLY" \
+            'map(select($only == "" or . == $only))' <<< "$all")"
+          if [ "$chosen" = "[]" ]; then
+            echo "No such retailer is scraped from GitHub" >&2
+            exit 1
+          fi
+          echo "retailers=$chosen" >> "$GITHUB_OUTPUT"
+
+  scrape:
+    name: Scrape ${{ matrix.retailer }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      # One retailer failing must not stop the others.
+      fail-fast: false
+      matrix:
+        retailer: ${{ fromJSON(needs.plan.outputs.retailers) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.DATA_REPOSITORY }}
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
+          path: private-data
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet -e .
+
+      - name: Scrape
+        working-directory: backend
+        env:
+          RETAILER: ${{ matrix.retailer }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set -o pipefail
+          .venv/bin/glasses-finder crawl --retailer "$RETAILER" --data ../private-data \
+            ${LIMIT:+--limit "$LIMIT"} | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Also after a failure, because a run that stopped early keeps what it had read.
+      - name: Save
+        if: ${{ !cancelled() }}
+        env:
+          RETAILER: ${{ matrix.retailer }}
+        run: bash .github/scripts/save-data.sh private-data "Scrape $RETAILER"
+
+  publish:
+    name: Build catalogue
+    needs: [plan, scrape]
+    # Runs even if a retailer failed. Its earlier frames are used instead.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.DATA_REPOSITORY }}
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
+          path: private-data
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet -e .
+
+      # This goes to catalogue-private/ in the private repository. A public deployment must
+      # build its own catalogue without --include-prototypes.
+      - name: Check runs and build the private catalogue
+        working-directory: backend
+        run: |
+          set -o pipefail
+          .venv/bin/glasses-finder publish --data ../private-data --include-prototypes \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/save-data.sh private-data "Build catalogue"

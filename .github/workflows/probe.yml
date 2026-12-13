@@ -1,0 +1,40 @@
+name: Access probe
+
+# Checks whether retailers accept requests from GitHub's servers. Run by hand only.
+# It reads robots.txt and one page per retailer and logs status codes, never content.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Probe retailers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Create virtual environment and install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -e .
+
+      - name: Probe
+        run: |
+          set -o pipefail
+          .venv/bin/glasses-finder probe | tee -a "$GITHUB_STEP_SUMMARY"
