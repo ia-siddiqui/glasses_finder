@@ -75,7 +75,8 @@ jobs:
     name: Scrape ${{ matrix.retailer }}
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Feel Good Contacts needs about 2 hours from GitHub, or longer if its site is slow.
+    timeout-minutes: 240
     strategy:
       # One retailer failing must not stop the others.
       fail-fast: false
@@ -104,7 +105,9 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --quiet -e .
 
+      # Stops before the job does, so that Save still runs and keeps what was read.
       - name: Scrape
+        timeout-minutes: 225
         working-directory: backend
         env:
           RETAILER: ${{ matrix.retailer }}
