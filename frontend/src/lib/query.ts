@@ -14,10 +14,11 @@ export interface SizeRange {
   max: number;
 }
 
+/** null means any size. A search always has at least one size. */
 export interface Search {
   group: CatalogueGroup;
-  lens: SizeRange;
-  bridge: SizeRange;
+  lens: SizeRange | null;
+  bridge: SizeRange | null;
 }
 
 export interface SizeLimits {
@@ -27,7 +28,7 @@ export interface SizeLimits {
 
 /** One size control, exactly as typed. Hidden values are kept when the mode changes. */
 export interface SizeInput {
-  mode: "exact" | "range";
+  mode: "exact" | "range" | "any";
   exact: string;
   min: string;
   max: string;
@@ -53,20 +54,30 @@ export function isGroup(value: string | null): value is CatalogueGroup {
   return GROUPS.some((group) => group === value);
 }
 
-/** Reads a results URL. Returns null if any part is missing or malformed. */
+/** A size left out of the address means any size. Undefined means it is malformed. */
+function readSize(value: string | null): SizeRange | null | undefined {
+  return value === null ? null : (parseSize(value) ?? undefined);
+}
+
+/** Reads a results URL. Returns null if it is malformed or has no size at all. */
 export function parseSearch(params: Pick<URLSearchParams, "get">): Search | null {
   const group = params.get("gender");
-  const lens = parseSize(params.get("lens"));
-  const bridge = parseSize(params.get("bridge"));
-  return isGroup(group) && lens && bridge ? { group, lens, bridge } : null;
+  const lens = readSize(params.get("lens"));
+  const bridge = readSize(params.get("bridge"));
+  if (!isGroup(group) || lens === undefined || bridge === undefined) return null;
+  return lens || bridge ? { group, lens, bridge } : null;
 }
 
 export function formatSearch({ group, lens, bridge }: Search): string {
-  return `gender=${group}&lens=${formatSize(lens)}&bridge=${formatSize(bridge)}`;
+  const parts = [`gender=${group}`];
+  if (lens) parts.push(`lens=${formatSize(lens)}`);
+  if (bridge) parts.push(`bridge=${formatSize(bridge)}`);
+  return parts.join("&");
 }
 
+/** A size from an earlier search. null was "any size". */
 export function toSizeInput(range: SizeRange | null): SizeInput {
-  if (!range) return EMPTY_SIZE;
+  if (!range) return { ...EMPTY_SIZE, mode: "any" };
   const [min, max] = [`${range.min}`, `${range.max}`];
   return range.min === range.max
     ? { ...EMPTY_SIZE, exact: min }
@@ -74,10 +85,12 @@ export function toSizeInput(range: SizeRange | null): SizeInput {
 }
 
 export type SizeCheck =
-  { ok: true; range: SizeRange } | { ok: false; field: "exact" | "min" | "max"; message: string };
+  | { ok: true; range: SizeRange | null }
+  | { ok: false; field: "exact" | "min" | "max"; message: string };
 
 /** Checks a size control against what the chosen group really has. */
 export function checkSize(input: SizeInput, limits: SizeRange): SizeCheck {
+  if (input.mode === "any") return { ok: true, range: null };
   const fields = input.mode === "exact" ? (["exact"] as const) : (["min", "max"] as const);
   for (const field of fields) {
     const text = input[field].trim();

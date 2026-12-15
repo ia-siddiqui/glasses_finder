@@ -55,6 +55,11 @@ describe("loadFrames", () => {
     expect(site.requests).toEqual(expected);
   });
 
+  it("downloads every file when any lens width will do", async () => {
+    await loadFrames(manifest, "women", null);
+    expect(site.requests).toEqual(["women-1.111111111111.json", "women-2.222222222222.json"]);
+  });
+
   it("returns nothing for a group that has no frames", async () => {
     expect(await loadFrames(manifest, "kids", { min: 40, max: 50 })).toEqual([]);
   });

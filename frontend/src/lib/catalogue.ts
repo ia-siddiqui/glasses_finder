@@ -77,23 +77,24 @@ export function limitsOf(group: ManifestGroup): SizeLimits {
   return { lens: toRange(group.lens), bridge: toRange(group.bridge) };
 }
 
-/** Downloads the files of a group that can contain the given lens widths. */
+/** Downloads the files of a group that can contain the given lens widths, or all of them. */
 export async function loadFrames(
   manifest: Manifest,
   group: CatalogueGroup,
-  lens: SizeRange,
+  lens: SizeRange | null,
 ): Promise<CatalogueFrame[]> {
   const files = groupOf(manifest, group)?.files ?? [];
-  const needed = files.filter((file) => file.lens[0] <= lens.max && file.lens[1] >= lens.min);
+  const needed = lens
+    ? files.filter((file) => file.lens[0] <= lens.max && file.lens[1] >= lens.min)
+    : files;
   const loaded = await Promise.all(needed.map((file) => load(file.path, isCatalogueFile)));
   return loaded.flatMap((file) => file.frames);
 }
 
 /** Starts downloading a group early, so results are ready when the user searches. */
 export function preloadGroup(manifest: Manifest, group: CatalogueGroup): void {
-  const { lens } = groupOf(manifest, group) ?? {};
-  if (!lens) return;
-  loadFrames(manifest, group, { min: lens[0], max: lens[1] }).catch(() => {
+  if (!groupOf(manifest, group)) return;
+  loadFrames(manifest, group, null).catch(() => {
     // The results page downloads it again and reports any problem.
   });
 }

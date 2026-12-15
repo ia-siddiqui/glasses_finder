@@ -12,6 +12,12 @@ interface MeasurementControlProps {
   onChange: (value: SizeInput) => void;
 }
 
+const MODE_LABELS: Record<SizeInput["mode"], string> = {
+  exact: "Exact",
+  range: "Range",
+  any: "Any",
+};
+
 const FIELD_LABELS: Record<SizeField, string> = {
   exact: "Size in mm",
   min: "Minimum in mm",
@@ -20,7 +26,8 @@ const FIELD_LABELS: Record<SizeField, string> = {
 
 export function MeasurementControl(props: MeasurementControlProps) {
   const { id, label, value, limits, error, onChange } = props;
-  const fields: SizeField[] = value.mode === "exact" ? ["exact"] : ["min", "max"];
+  const fields: SizeField[] =
+    value.mode === "exact" ? ["exact"] : value.mode === "range" ? ["min", "max"] : [];
 
   const changeMode = (mode: SizeInput["mode"]) => {
     // An empty range starts as wide as possible, which also means "any size".
@@ -33,7 +40,7 @@ export function MeasurementControl(props: MeasurementControlProps) {
     <fieldset>
       <legend>{label}</legend>
       <div className="choices">
-        {(["exact", "range"] as const).map((mode) => (
+        {(["exact", "range", "any"] as const).map((mode) => (
           <label key={mode} className="choice">
             <input
               type="radio"
@@ -41,12 +48,13 @@ export function MeasurementControl(props: MeasurementControlProps) {
               checked={value.mode === mode}
               onChange={() => changeMode(mode)}
             />
-            <span>{mode === "exact" ? "Exact" : "Range"}</span>
+            <span>{MODE_LABELS[mode]}</span>
           </label>
         ))}
       </div>
-      <div className="sizes">
-        {fields.map((field) => (
+      {fields.length > 0 && (
+        <div className="sizes">
+          {fields.map((field) => (
           <div key={field}>
             <label htmlFor={`${id}-${field}`}>{FIELD_LABELS[field]}</label>
             <input
@@ -61,8 +69,9 @@ export function MeasurementControl(props: MeasurementControlProps) {
               onChange={(event) => onChange({ ...value, [field]: event.target.value })}
             />
           </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
       <p id={`${id}-help`} className={error ? "error" : "hint"}>
         {error ? error.message : `Available from ${limits.min} to ${limits.max} mm`}
       </p>

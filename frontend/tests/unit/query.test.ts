@@ -25,9 +25,17 @@ describe("parseSearch", () => {
   });
 
   it.each([
+    ["gender=women&lens=52", { min: 52, max: 52 }, null],
+    ["gender=women&bridge=16-18", null, { min: 16, max: 18 }],
+  ])("treats a missing size as any size in %j", (query, lens, bridge) => {
+    expect(parse(query)).toEqual({ group: "women", lens, bridge });
+  });
+
+  it.each([
     "",
     "gender=women",
-    "gender=women&lens=52",
+    "gender=women&lens=&bridge=18",
+    "gender=women&lens=52&bridge=",
     "gender=unisex&lens=52&bridge=18",
     "gender=toString&lens=52&bridge=18",
     "gender=women&lens=54-50&bridge=18",
@@ -40,7 +48,12 @@ describe("parseSearch", () => {
     expect(parse(query)).toBeNull();
   });
 
-  it.each(["gender=men&lens=50-54&bridge=18", "gender=kids&lens=44&bridge=14-16"])(
+  it.each([
+    "gender=men&lens=50-54&bridge=18",
+    "gender=kids&lens=44&bridge=14-16",
+    "gender=men&lens=50-54",
+    "gender=women&bridge=18",
+  ])(
     "gives back the same address for %j",
     (query) => {
       expect(formatSearch(parse(query)!)).toBe(query);
@@ -80,6 +93,13 @@ describe("checkSize", () => {
   it("ignores values left behind in the other mode", () => {
     expect(checkSize({ mode: "exact", exact: "50", min: "x", max: "y" }, limits).ok).toBe(true);
   });
+
+  it("accepts any size, whatever was typed before", () => {
+    expect(checkSize({ mode: "any", exact: "x", min: "", max: "" }, limits)).toEqual({
+      ok: true,
+      range: null,
+    });
+  });
 });
 
 describe("fitToLimits", () => {
@@ -97,6 +117,6 @@ describe("toSizeInput", () => {
   it("fills in the matching mode", () => {
     expect(toSizeInput({ min: 52, max: 52 })).toMatchObject({ mode: "exact", exact: "52" });
     expect(toSizeInput({ min: 50, max: 54 })).toMatchObject({ mode: "range", min: "50", max: "54" });
-    expect(toSizeInput(null)).toEqual(EMPTY_SIZE);
+    expect(toSizeInput(null)).toEqual({ ...EMPTY_SIZE, mode: "any" });
   });
 });

@@ -42,6 +42,29 @@ test("search, share, go back and change the search", async ({ page }) => {
   await expect(page.getByText("2 matches")).toBeVisible();
 });
 
+test("sort the matches, and keep the order after a reload", async ({ page }) => {
+  await page.goto("/results?gender=women&lens=48-58&bridge=16-20");
+  await expect(page.getByText("4 matches")).toBeVisible();
+  await page.getByLabel("Sort by").selectOption({ label: "Name: A to Z" });
+  await expect(page).toHaveURL("/results?gender=women&lens=48-58&bridge=16-20&sort=name");
+  const headings = page.getByRole("heading", { level: 2 });
+  await expect(headings).toHaveText(["Acme Middle", "Acme Narrow", "Acme Near", "Acme Wide"]);
+  await page.reload();
+  await expect(headings).toHaveText(["Acme Middle", "Acme Narrow", "Acme Near", "Acme Wide"]);
+  await expect(page.getByLabel("Sort by")).toHaveValue("name");
+});
+
+test("search by bridge width only", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Women" }).check();
+  await page.getByRole("group", { name: "Lens width" }).getByLabel("Any").check();
+  await page.getByRole("group", { name: "Bridge width" }).getByLabel("Size in mm").fill("18");
+  await page.getByRole("button", { name: "Find glasses" }).click();
+  await expect(page).toHaveURL("/results?gender=women&bridge=18");
+  await expect(page.getByText("2 matches")).toBeVisible();
+  await expect(page.getByText("Women, lens any size, bridge 18 mm")).toBeVisible();
+});
+
 test("retailer links go to the product page in a new tab", async ({ page, context }) => {
   await context.route("https://opticians.asda.com/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<h1>Retailer</h1>" }),

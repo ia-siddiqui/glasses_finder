@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { groupOf, limitsOf, loadManifest, preloadGroup } from "@/lib/catalogue";
 import type { CatalogueGroup, Manifest } from "@/lib/generated-types";
 import {
+  EMPTY_SIZE,
   GROUPS,
   checkSize,
   fitToLimits,
@@ -39,8 +40,10 @@ function LoadedForm({ manifest }: { manifest: Manifest }) {
   const [group, setGroup] = useState<CatalogueGroup | null>(
     previous && groups.includes(previous.group) ? previous.group : null,
   );
-  const [lens, setLens] = useState(() => toSizeInput(previous?.lens ?? null));
-  const [bridge, setBridge] = useState(() => toSizeInput(previous?.bridge ?? null));
+  const [lens, setLens] = useState(() => (previous ? toSizeInput(previous.lens) : EMPTY_SIZE));
+  const [bridge, setBridge] = useState(() =>
+    previous ? toSizeInput(previous.bridge) : EMPTY_SIZE,
+  );
   // Errors appear after the first attempt, then update as the user corrects them.
   const [submitted, setSubmitted] = useState(false);
 
@@ -67,15 +70,17 @@ function LoadedForm({ manifest }: { manifest: Manifest }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!group || !checks) return;
+    setSubmitted(true);
     if (checks.lens.ok && checks.bridge.ok) {
       const search = { group, lens: checks.lens.range, bridge: checks.bridge.range };
-      router.push(`/results?${formatSearch(search)}`);
+      if (search.lens || search.bridge) router.push(`/results?${formatSearch(search)}`);
       return;
     }
-    setSubmitted(true);
     const [id, check] = checks.lens.ok ? ["bridge", checks.bridge] : ["lens", checks.lens];
     if (!check.ok) form.current?.querySelector<HTMLElement>(`#${id}-${check.field}`)?.focus();
   };
+
+  const neither = lens.mode === "any" && bridge.mode === "any";
 
   return (
     <form ref={form} className="search" onSubmit={submit} noValidate>
@@ -98,6 +103,11 @@ function LoadedForm({ manifest }: { manifest: Manifest }) {
             error={submitted ? errorOf(checks && checks.bridge) : undefined}
             onChange={setBridge}
           />
+          {submitted && neither && (
+            <p role="alert" className="error">
+              Choose a lens width, a bridge width or both.
+            </p>
+          )}
           <button type="submit" className="button">
             Find glasses
           </button>

@@ -190,6 +190,25 @@ legend {
   margin-top: 2.5rem;
 }
 
+.toolbar {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.sort select {
+  margin-left: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid var(--control);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
 .summary {
   display: flex;
   flex-wrap: wrap;
@@ -203,7 +222,6 @@ legend {
 }
 
 .count {
-  margin-top: 1rem;
   font-size: 1.25rem;
   font-weight: 700;
 }

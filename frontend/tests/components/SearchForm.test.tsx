@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,6 +68,28 @@ describe("SearchForm", () => {
     expect(navigation.push).toHaveBeenCalledWith("/results?gender=women&lens=48-54&bridge=16-20");
   });
 
+  it("searches by one size, leaving the other as any", async () => {
+    render(<SearchForm />);
+    await choose("Women");
+    const [, , anyBridge] = within(group("Bridge width")).getAllByRole("radio");
+    await user.click(anyBridge);
+    expect(within(group("Bridge width")).queryByRole("textbox")).not.toBeInTheDocument();
+    await user.type(lens("Size in mm"), "52");
+    await submit();
+    expect(navigation.push).toHaveBeenCalledWith("/results?gender=women&lens=52");
+  });
+
+  it("needs at least one size", async () => {
+    render(<SearchForm />);
+    await choose("Women");
+    for (const any of screen.getAllByRole("radio", { name: "Any" })) await user.click(any);
+    await submit();
+    expect(navigation.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose a lens width, a bridge width or both.");
+    await user.click(screen.getAllByRole("radio", { name: "Exact" })[0]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("explains mistakes, focuses the first one and clears it once fixed", async () => {
     render(<SearchForm />);
     await choose("Women");
@@ -120,6 +142,14 @@ describe("SearchForm", () => {
     expect(await screen.findByRole("radio", { name: "Women" })).toBeChecked();
     expect(lens("Minimum in mm")).toHaveValue("50");
     expect(lens("Maximum in mm")).toHaveValue("54");
+    expect(bridge("Size in mm")).toHaveValue("18");
+  });
+
+  it("fills in a previous search that left a size as any", async () => {
+    navigation.query = "gender=women&bridge=18";
+    render(<SearchForm />);
+    await screen.findByRole("radio", { name: "Women" });
+    expect(screen.getAllByRole("radio", { name: "Any" })[0]).toBeChecked();
     expect(bridge("Size in mm")).toHaveValue("18");
   });
 

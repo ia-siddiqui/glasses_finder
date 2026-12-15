@@ -11,8 +11,9 @@ import type { CatalogueFrame } from "@/lib/generated-types";
 import { fakeCatalogue } from "../fakeFetch";
 import { files, frame } from "../sample";
 
-const navigation = vi.hoisted(() => ({ query: "" }));
+const navigation = vi.hoisted(() => ({ query: "", replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: navigation.replace }),
   useSearchParams: () => new URLSearchParams(navigation.query),
 }));
 
@@ -22,6 +23,7 @@ const user = userEvent.setup();
 beforeEach(() => {
   clearCatalogue();
   site = fakeCatalogue();
+  navigation.replace.mockReset();
 });
 
 function open(query: string) {
@@ -46,9 +48,48 @@ describe("ResultsView", () => {
     );
   });
 
-  it("shows one match in the singular", async () => {
+  it("shows one match in the singular, with nothing to sort", async () => {
     open("gender=women&lens=52&bridge=18");
     expect(await screen.findByText("1 match")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Sort by" })).not.toBeInTheDocument();
+  });
+
+  it("sorts as the address says, and puts a new order in the address", async () => {
+    const view = open("gender=women&lens=48-58&bridge=16-20&sort=price-high");
+    await screen.findByText("4 matches");
+    const sort = screen.getByRole("combobox", { name: "Sort by" });
+    expect(sort).toHaveValue("price-high");
+
+    await user.selectOptions(sort, "Name: A to Z");
+    expect(navigation.replace).toHaveBeenCalledWith(
+      "/results?gender=women&lens=48-58&bridge=16-20&sort=name",
+      { scroll: false },
+    );
+    navigation.query = "gender=women&lens=48-58&bridge=16-20&sort=name";
+    view.rerender(<ResultsView />);
+    expect(names()).toEqual(["Acme Middle", "Acme Narrow", "Acme Near", "Acme Wide"]);
+
+    await user.selectOptions(sort, "Best match");
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      "/results?gender=women&lens=48-58&bridge=16-20",
+      { scroll: false },
+    );
+  });
+
+  it("starts a new order from the first page", async () => {
+    const view = open("gender=men&lens=56&bridge=19");
+    await screen.findByText("60 matches");
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect(names()).toHaveLength(60);
+    navigation.query = "gender=men&lens=56&bridge=19&sort=name";
+    view.rerender(<ResultsView />);
+    expect(names()).toHaveLength(PAGE_SIZE);
+  });
+
+  it("ignores an unknown sort", async () => {
+    open("gender=women&lens=48-58&bridge=16-20&sort=cheapest");
+    await screen.findByText("4 matches");
+    expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveValue("best");
   });
 
   it("updates when the address changes", async () => {
@@ -81,8 +122,19 @@ describe("ResultsView", () => {
     expect(screen.queryByText(/mm for lenses/)).not.toBeInTheDocument();
   });
 
-  it("explains a broken link", () => {
-    open("gender=women&lens=52");
+  it("searches by one size only", async () => {
+    open("gender=women&bridge=18");
+    expect(await screen.findByText("2 matches")).toBeInTheDocument();
+    expect(screen.getByText("Women, lens any size, bridge 18 mm")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change search" })).toHaveAttribute(
+      "href",
+      "/?gender=women&bridge=18",
+    );
+    expect(site.requests).toContain("women-2.222222222222.json");
+  });
+
+  it.each(["gender=women", "gender=women&lens=52&bridge=x"])("explains a broken link: %j", (query) => {
+    open(query);
     expect(screen.getByText(/incomplete or has a mistake/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start a search" })).toHaveAttribute("href", "/");
     expect(site.requests).toEqual([]);
