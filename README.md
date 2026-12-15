@@ -6,45 +6,9 @@ A Python scraper collects frame sizes on a schedule and publishes static JSON. A
 
 > **Status:** not deployed. Only retailers marked `approved` in `backend/config/retailers.yaml` can appear on a public site. The rest are for private use until their terms have been reviewed or they give permission.
 
-## Retailers in v1
-
-Asda Opticians, Vision Express, Direct Sight, Glasses2You, Perfect Glasses and Feel Good Contacts.
-
-Vision Express, Direct Sight and Feel Good Contacts are approved for publishing. Asda Opticians, Glasses2You and Perfect Glasses are not.
-
-SelectSpecs and Scrivens are approved too, but stay switched off because their sites block the scraper. They need to let it through or supply a product feed first.
-
-## Repository layout
-
-| Path | Purpose |
-|---|---|
-| `backend/` | Python scraper, data models, catalogue builder and tests |
-| `frontend/` | Next.js static site and its tests |
-| `contracts/` | JSON schemas shared by the backend and frontend |
-| `.github/workflows/` | CI and scheduled scraping |
-| `websites/` | Ignored full saved pages, kept as local reference only |
-
 ## Backend setup
 
-Python 3.13 or later is required. Dependencies install into a project virtual environment at `backend/.venv`.
-
-```bash
-cd backend
-python -m venv .venv
-```
-
-Activate it in PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Or in Git Bash, macOS or Linux:
-
-```bash
-source .venv/Scripts/activate   # Windows Git Bash
-source .venv/bin/activate       # macOS or Linux
-```
+Python 3.13 or later is required.
 
 Then install and check:
 
@@ -84,19 +48,6 @@ Each retailer has its own file in `backend/src/glasses_finder/retailers/`. Share
 Tests block outbound network access. Manual live checks are marked `live` and run only with `pytest -m live`.
 
 If a retailer blocks a run, later runs do not contact it again. Use `--retry-blocked` only with a good reason to expect a different answer, such as the retailer confirming that it now lets the scraper through.
-
-### Daily scraping on GitHub
-
-The "Scrape" workflow runs every day and saves to a separate private repository. It stays off until it is set up:
-
-1. Create a **private** repository named `glasses_finder_data`, with a README so that it has a `main` branch.
-2. Outside this repository, create a key pair with `ssh-keygen -t ed25519 -f data_key`. Press Enter twice for no passphrase.
-3. In the private repository, go to Settings > Deploy keys, add the contents of `data_key.pub` and allow write access.
-4. In this repository, go to Settings > Secrets and variables > Actions. Add the contents of `data_key` as a secret named `DATA_DEPLOY_KEY`.
-5. On the Variables tab, add `DATA_REPOSITORY` with the private repository as `owner/glasses_finder_data`.
-6. Delete both key files.
-
-To start small, run the workflow by hand with a limit of 25, then 100 on another day.
 
 ## Frontend setup
 
