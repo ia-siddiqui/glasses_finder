@@ -33,6 +33,8 @@ class RetailerConfig(_Model):
     trust_lastmod: bool = False
     trailing_slash: TrailingSlash = TrailingSlash.KEEP
     approval: Literal["prototype", "approved"] = "prototype"
+    # Whether the retailer's photos may appear on the public site. Private builds show them.
+    photos: bool = False
     access: Literal["github", "local"] = "github"
     probe_url: HttpsUrl
 
@@ -72,6 +74,11 @@ class Config(_Model):
         return tuple(
             item for item in self.enabled_retailers if self.retailers[item].approval == "approved"
         )
+
+    @property
+    def public_photo_retailers(self) -> tuple[Retailer, ...]:
+        """Those whose photos may appear on the public website."""
+        return tuple(item for item in self.public_retailers if self.retailers[item].photos)
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:

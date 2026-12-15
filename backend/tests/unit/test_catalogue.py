@@ -196,3 +196,17 @@ def test_interrupted_write_keeps_the_old_catalogue_usable(
         write_catalogue(tmp_path, build(frame("b")))
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     assert (tmp_path / manifest["groups"]["men"]["files"][0]["path"]).exists()
+
+
+def test_photos_are_kept_only_for_the_chosen_retailers() -> None:
+    photo = "https://images.example.com/a.jpg"
+    records = {
+        Retailer.ASDA: [frame("a", image_url=photo)],
+        Retailer.SCRIVENS: [frame("s", retailer="scrivens", image_url=photo)],
+    }
+    shown = build_catalogue(records, NAMES, NOW, photos=[Retailer.ASDA])
+    (contents,) = (json.loads(text) for text in shown.files.values())
+    photos = {item["retailer"]: item["image_url"] for item in contents["frames"]}
+    assert photos == {"asda": photo, "scrivens": None}
+    hidden = build_catalogue(records, NAMES, NOW)
+    assert photo not in "".join(hidden.files.values())

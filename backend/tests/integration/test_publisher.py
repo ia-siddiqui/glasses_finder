@@ -254,10 +254,17 @@ def recent(desk: Desk) -> Desk:
     return desk
 
 
-def approve_only(monkeypatch: pytest.MonkeyPatch, *approved: Retailer) -> None:
+def approve_only(
+    monkeypatch: pytest.MonkeyPatch, *approved: Retailer, photos: Collection[Retailer] = ()
+) -> None:
     """Replace the committed approvals, so these tests do not change with them."""
     retailers = {
-        name: item.model_copy(update={"approval": "approved" if name in approved else "prototype"})
+        name: item.model_copy(
+            update={
+                "approval": "approved" if name in approved else "prototype",
+                "photos": name in photos,
+            }
+        )
         for name, item in CONFIG.retailers.items()
     }
     monkeypatch.setattr("glasses_finder.cli.load_config", lambda: Config(retailers=retailers))
@@ -291,3 +298,31 @@ def test_command_publishes_only_approved_retailers(
 
 def test_command_fails_when_there_is_nothing_to_show(tmp_path: Path) -> None:
     assert main(["publish", "--data", str(tmp_path), "--include-prototypes"]) == 1
+
+
+def photos_in(folder: Path) -> dict[str, str | None]:
+    return {
+        frame["id"].split(":")[0]: frame["image_url"]
+        for path in folder.glob("*.*.json")
+        for frame in json.loads(path.read_text(encoding="utf-8"))["frames"]
+    }
+
+
+def test_photos_appear_privately_but_publicly_only_when_allowed(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    desk.now = datetime.now(UTC)
+    photo = "https://images.example.com/a.jpg"
+    desk.save_run(ASDA, "a", frame={"image_url": photo})
+    desk.save_run(DIRECT, "b", frame={"image_url": photo})
+    data = str(desk.data)
+
+    approve_only(monkeypatch, ASDA, DIRECT)
+    assert main(["publish", "--data", data, "--include-prototypes"]) == 0
+    assert photos_in(desk.data / "catalogue-private") == {"asda": photo, "direct_sight": photo}
+    assert main(["publish", "--data", data]) == 0
+    assert photos_in(desk.data / "catalogue") == {"asda": None, "direct_sight": None}
+
+    approve_only(monkeypatch, ASDA, DIRECT, photos=[DIRECT])
+    assert main(["publish", "--data", data]) == 0
+    assert photos_in(desk.data / "catalogue") == {"asda": None, "direct_sight": photo}

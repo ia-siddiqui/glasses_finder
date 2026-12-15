@@ -12,6 +12,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
+from glasses_finder.normalize import image_url
 from glasses_finder.retailers.results import ParseError
 
 type JsonObject = dict[str, Any]
@@ -67,6 +68,26 @@ def child(item: JsonObject, name: str) -> JsonObject:
     if isinstance(value, list) and len(value) == 1:
         value = value[0]
     return value if isinstance(value, dict) else {}
+
+
+def first_image(item: JsonObject) -> str | None:
+    """The first usable photo address in ``image``.
+
+    It may be an address, an ``ImageObject``, or a list of either.
+    """
+    value = item.get("image")
+    for entry in value if isinstance(value, list) else [value]:
+        if isinstance(entry, dict):
+            entry = entry.get("url") or entry.get("contentUrl")
+        if (found := image_url(entry)) is not None:
+            return found
+    return None
+
+
+def product_image(item: JsonObject, soup: BeautifulSoup) -> str | None:
+    """The product's photo, or the page's sharing photo if the product has none."""
+    shared = soup.find("meta", attrs={"property": "og:image"})
+    return first_image(item) or (image_url(shared.get("content")) if shared else None)
 
 
 def properties(item: JsonObject) -> dict[str, JsonObject]:

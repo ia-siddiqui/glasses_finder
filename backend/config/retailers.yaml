@@ -7,6 +7,9 @@
 #
 # enabled:  false = keep the settings but never contact the retailer.
 #
+# photos:   true = the retailer's photos may appear on the public site. Off by default.
+#           Private builds always show them. Turn on only with the retailer's permission.
+#
 # contact_url is added to the scraper's user agent so retailers can see who runs it.
 contact_url: null
 

@@ -43,6 +43,7 @@ class Parsed:
     brand: str | None = None
     model: str | None = None
     colours: tuple[str, ...] = ()
+    image_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -3,7 +3,14 @@ from __future__ import annotations
 import pytest
 
 from glasses_finder.extract.html import parse_html, split_label, text_of
-from glasses_finder.extract.jsonld import child, find_product, properties, text_field
+from glasses_finder.extract.jsonld import (
+    child,
+    find_product,
+    first_image,
+    product_image,
+    properties,
+    text_field,
+)
 from glasses_finder.retailers.results import ParseError
 
 
@@ -60,3 +67,35 @@ def test_text_helpers() -> None:
     assert split_label("Lens width : 53mm") == ("lens width", "53mm")
     assert split_label("No separator") is None
     assert split_label("Empty:") is None
+
+
+IMAGE = "https://images.example.com/a1.jpg"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        IMAGE,
+        [IMAGE, "https://images.example.com/a2.jpg"],
+        {"@type": "ImageObject", "url": IMAGE},
+        [{"@type": "ImageObject", "contentUrl": IMAGE}],
+        ["", "http://insecure.example.com/x.jpg", IMAGE],
+    ],
+)
+def test_first_image_reads_every_layout(value: object) -> None:
+    assert first_image({"image": value}) == IMAGE
+
+
+@pytest.mark.parametrize(
+    "value", [None, "", "/relative.jpg", "http://x.com/a.jpg", 7, {"url": None}, []]
+)
+def test_first_image_ignores_unusable_values(value: object) -> None:
+    assert first_image({"image": value}) is None
+
+
+def test_product_image_falls_back_to_the_sharing_photo() -> None:
+    page = parse_html(f'<meta property="og:image" content="{IMAGE}">')
+    assert product_image({}, page) == IMAGE
+    assert product_image({"image": "https://images.example.com/b.jpg"}, page).endswith("b.jpg")
+    assert product_image({}, parse_html('<meta property="og:image">')) is None
+    assert product_image({}, parse_html("<p>no photo</p>")) is None

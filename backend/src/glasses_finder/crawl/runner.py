@@ -103,6 +103,7 @@ def build_record(
             size_source=parsed.size_source,
             price_pence=parsed.price_pence,
             availability=parsed.availability,
+            image_url=parsed.image_url,
             first_seen=first_seen,
             last_seen=now,
             last_verified=now,

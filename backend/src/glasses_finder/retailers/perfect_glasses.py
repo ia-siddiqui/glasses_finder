@@ -12,7 +12,7 @@ from glasses_finder.config import RetailerConfig
 from glasses_finder.crawl.http import FetchStatus, PoliteClient
 from glasses_finder.enums import Audience, Gender, Retailer, SizeSource
 from glasses_finder.extract.html import parse_html, split_label, text_of
-from glasses_finder.normalize import combine_genders, normalise_url, read_wearer
+from glasses_finder.normalize import combine_genders, image_url, normalise_url, read_wearer
 from glasses_finder.retailers.base import Adapter, Discovery, DiscoveryError
 from glasses_finder.retailers.results import (
     NotProduct,
@@ -39,6 +39,15 @@ def _card_id(card: Tag) -> str:
     return match[1]
 
 
+def _photo(card: Tag) -> str | None:
+    """The frame's photo. Cards also show a measuring diagram, which is skipped."""
+    for image in card.find_all("img"):
+        found = image_url(image.get("src"))
+        if found is not None and "measurement" not in str(image.get("alt", "")).casefold():
+            return found
+    return None
+
+
 def _read_card(card: Tag, sku: str, wearer: tuple[Audience, Gender]) -> PageResult:
     name = text_of(card.select_one("h4 > a"))
     if name is not None and "sunglasses" in name.casefold():
@@ -61,6 +70,7 @@ def _read_card(card: Tag, sku: str, wearer: tuple[Audience, Gender]) -> PageResu
             price_pence=read_price(text_of(card.select_one("h3 .line-through"))),
             audience=wearer[0],
             gender=wearer[1],
+            image_url=_photo(card),
         )
     except ParseError as error:
         return ParseFailure(error.reason)

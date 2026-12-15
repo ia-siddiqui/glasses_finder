@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 import type { CatalogueFrame } from "@/lib/generated-types";
 
 const AVAILABILITY: Record<CatalogueFrame["availability"], string> = {
@@ -23,10 +27,34 @@ function fullName({ name, brand }: CatalogueFrame, retailerName: string): string
   return isNeeded ? `${brand} ${name}` : name;
 }
 
+/**
+ * The retailer's photo, loaded from its own site. It is decorative, because the name
+ * below says what it shows, and it disappears if the retailer has removed it.
+ */
+function Photo({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !src.startsWith("https://")) return null;
+  return (
+    <div className="photo">
+      {/* Next.js image optimisation needs a server, which this static site does not have. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
+
 export function FrameCard({ frame, retailerName }: FrameCardProps) {
   const name = fullName(frame, retailerName);
   return (
     <article className="card">
+      {frame.image_url && <Photo src={frame.image_url} />}
       <h2>{name}</h2>
       <p className="retailer">{retailerName}</p>
       <dl>

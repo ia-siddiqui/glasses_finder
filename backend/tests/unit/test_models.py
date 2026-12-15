@@ -197,6 +197,20 @@ def test_public_frame_contains_rounded_sizes_and_no_internal_fields() -> None:
     assert not {"lens_mm_raw", "first_seen", "size_source"} & set(public)
 
 
+def test_photos_are_only_published_when_asked() -> None:
+    record = frame(image_url="https://grandvision-media.imgix.net/a.png")
+    assert CatalogueFrame.from_record(record).image_url is None
+    assert CatalogueFrame.from_record(record, with_photo=True).image_url == record.image_url
+
+
+@pytest.mark.parametrize(
+    "value", ["http://x.com/a.png", "https://x.com/a b.png", "https://x.com/'"]
+)
+def test_unsafe_photo_addresses_are_rejected(value: str) -> None:
+    with pytest.raises(ValidationError):
+        frame(image_url=value)
+
+
 def test_out_of_stock_frames_cannot_be_published() -> None:
     with pytest.raises(ValueError, match="out of stock"):
         CatalogueFrame.from_record(frame(availability=Availability.OUT_OF_STOCK))

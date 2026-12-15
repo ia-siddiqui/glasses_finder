@@ -21,6 +21,9 @@ NOW = datetime(2026, 12, 14, tzinfo=UTC)
 ASDA, DIRECT = Retailer.ASDA, Retailer.DIRECT_SIGHT
 
 
+PHOTO = "https://images.example.com/1.jpg"
+
+
 def record(retailer: Retailer) -> FrameRecord:
     return FrameRecord.model_validate(
         {
@@ -35,6 +38,7 @@ def record(retailer: Retailer) -> FrameRecord:
             "size_source": "page",
             "price_pence": 5_000,
             "availability": "in_stock",
+            "image_url": PHOTO,
             "first_seen": NOW,
             "last_seen": NOW,
             "last_verified": NOW,
@@ -42,9 +46,10 @@ def record(retailer: Retailer) -> FrameRecord:
     )
 
 
-def build(directory: Path, *retailers: Retailer) -> Path:
+def build(directory: Path, *retailers: Retailer, photos: tuple[Retailer, ...] = ()) -> Path:
     names = {retailer: retailer.value for retailer in retailers}
-    catalogue = build_catalogue({item: [record(item)] for item in retailers}, names, NOW)
+    records = {item: [record(item)] for item in retailers}
+    catalogue = build_catalogue(records, names, NOW, photos=photos)
     write_catalogue(directory, catalogue)
     return directory
 
@@ -88,6 +93,14 @@ def test_unapproved_retailer_is_refused(tmp_path: Path) -> None:
 def test_frames_are_checked_even_if_the_manifest_hides_the_retailer(site: Path) -> None:
     replace_frames(site, retailer="asda", url=f"https://{RETAILER_HOSTS[ASDA]}/1")
     assert find_public_problems(site, [DIRECT]) == ["not approved for publishing: asda"]
+
+
+def test_photos_need_their_own_approval(tmp_path: Path) -> None:
+    site = build(tmp_path, DIRECT, photos=(DIRECT,))
+    assert find_public_problems(site, [DIRECT]) == [
+        "photos not approved for publishing: direct_sight"
+    ]
+    assert find_public_problems(site, [DIRECT], [DIRECT]) == []
 
 
 def test_links_must_match_the_retailer(site: Path) -> None:
@@ -152,6 +165,10 @@ def test_command(
     captured = capsys.readouterr()
     assert "not approved for publishing: asda" in captured.err
     assert "Secret" not in captured.out + captured.err
+
+
+def test_no_retailer_photos_are_public_yet() -> None:
+    assert load_config().public_photo_retailers == ()
 
 
 def test_switched_off_retailers_are_never_public() -> None:

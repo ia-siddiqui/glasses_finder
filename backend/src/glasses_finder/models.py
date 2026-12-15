@@ -69,6 +69,11 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 HttpsUrl = Annotated[
     str, StringConstraints(pattern=r"^https://"), Field(json_schema_extra={"format": "uri"})
 ]
+ImageUrl = Annotated[
+    str,
+    StringConstraints(pattern=r"^https://[^\s\"'<>\\]+$", max_length=1000),
+    Field(json_schema_extra={"format": "uri"}),
+]
 PricePence = Annotated[int, Field(strict=True, gt=0, le=MAX_PRICE_PENCE)]
 LensMm = Annotated[int, Field(ge=LENS_MIN_MM, le=LENS_MAX_MM)]
 BridgeMm = Annotated[int, Field(ge=BRIDGE_MIN_MM, le=BRIDGE_MAX_MM)]
@@ -101,6 +106,8 @@ class FrameRecord(_Model):
     size_source: SizeSource
     price_pence: PricePence
     availability: Availability
+    # Where the retailer's own site serves its photo. The photo itself is never stored.
+    image_url: ImageUrl | None = None
     first_seen: AwareDatetime
     last_seen: AwareDatetime
     last_verified: AwareDatetime
@@ -171,9 +178,11 @@ class CatalogueFrame(_Model):
         Availability.UNKNOWN,
     ]
     url: HttpsUrl
+    # Only for retailers whose photos may be shown in this catalogue.
+    image_url: ImageUrl | None = None
 
     @classmethod
-    def from_record(cls, record: FrameRecord) -> Self:
+    def from_record(cls, record: FrameRecord, *, with_photo: bool = False) -> Self:
         """Build the public view of a record. Out-of-stock frames are not publishable."""
         if record.availability is Availability.OUT_OF_STOCK:
             raise ValueError(f"{record.id} is out of stock")
@@ -190,6 +199,7 @@ class CatalogueFrame(_Model):
             price_pence=record.price_pence,
             availability=record.availability,
             url=record.url,
+            image_url=record.image_url if with_photo else None,
         )
 
 

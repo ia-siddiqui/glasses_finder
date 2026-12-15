@@ -109,8 +109,12 @@ def publish(
     now: datetime,
     *,
     accept_drop: Collection[Retailer] = (),
+    photos: Collection[Retailer] = (),
 ) -> PublishReport:
-    """Check each retailer, then write the catalogue and a report."""
+    """Check each retailer, then write the catalogue and a report.
+
+    Photos are left out unless the retailer is in ``photos``.
+    """
     shown: dict[Retailer, list[FrameRecord]] = {}
     results = []
     for retailer in retailers:
@@ -126,7 +130,7 @@ def publish(
         results.append(_result(retailer, frames, problems))
 
     names = {retailer: config.retailers[retailer].name for retailer in shown}
-    catalogue = build_catalogue(shown, names, now)
+    catalogue = build_catalogue(shown, names, now, photos=photos)
     published = bool(catalogue.files)
     if published:
         write_catalogue(output, catalogue)

@@ -91,6 +91,21 @@
           "pattern": "^https://",
           "title": "Url",
           "type": "string"
+        },
+        "image_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 1000,
+              "pattern": "^https://[^\\s\\\"'<>\\\\]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Url"
         }
       },
       "required": [

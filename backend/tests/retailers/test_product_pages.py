@@ -539,3 +539,34 @@ def test_size_guides_are_never_read_as_the_product_size(
     guide = "<aside><h2>Size guide</h2><p>For example 50-18-140</p><b>50-18-140</b></aside>"
     with_guide = parsed(parse(retailer, url, guide + page()))
     assert with_guide == parsed(parse(retailer, url, page()))
+
+
+PHOTO = "https://images.example.com/acme-a1.jpg"
+
+
+@pytest.mark.parametrize(
+    ("retailer", "url", "page"),
+    [
+        (Retailer.ASDA, ASDA_URL, asda(data=jsonld(product(image=PHOTO)))),
+        (
+            Retailer.VISION_EXPRESS,
+            VISION_URL,
+            vision(image=[{"@type": "ImageObject", "url": PHOTO}]),
+        ),
+        (Retailer.DIRECT_SIGHT, DIRECT_URL, direct(image=[PHOTO])),
+        (Retailer.GLASSES2YOU, G2Y_URL, g2y(image=[PHOTO, "https://images.example.com/2.jpg"])),
+        (Retailer.FEEL_GOOD_CONTACTS, FEEL_URL, feel(image=[PHOTO])),
+        (
+            Retailer.FEEL_GOOD_CONTACTS,
+            FEEL_URL,
+            f'<meta property="og:image" content="{PHOTO}">' + feel(),
+        ),
+    ],
+)
+def test_photo_address_is_read(retailer: Retailer, url: str, page: str) -> None:
+    assert parsed(parse(retailer, url, page)).image_url == PHOTO
+
+
+@pytest.mark.parametrize("image", [None, "/relative.jpg", "javascript:alert(1)"])
+def test_a_missing_or_unsafe_photo_does_not_lose_the_frame(image: str | None) -> None:
+    assert parsed(parse(Retailer.DIRECT_SIGHT, DIRECT_URL, direct(image=image))).image_url is None

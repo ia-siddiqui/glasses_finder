@@ -213,3 +213,16 @@ def normalise_url(url: str, trailing_slash: TrailingSlash = TrailingSlash.KEEP) 
         if parameter and not _TRACKING_PARAMETER.fullmatch(parameter)
     )
     return urlunsplit(("https", netloc, path, query, ""))
+
+
+# A plain https address, short enough to store, with nothing that could break out of an
+# HTML attribute.
+_IMAGE_URL = re.compile(r"https://[^\s\"'<>\\]{1,990}")
+
+
+def image_url(value: object) -> str | None:
+    """Return a photo address that is safe to show, or ``None``."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    return value if _IMAGE_URL.fullmatch(value) else None

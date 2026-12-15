@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 
 from glasses_finder.enums import Retailer, SizeSource
-from glasses_finder.extract.jsonld import child, find_product, properties, text_field
+from glasses_finder.extract.jsonld import child, find_product, product_image, properties, text_field
 from glasses_finder.normalize import normalise_availability, read_wearer, split_colours
 from glasses_finder.retailers.base import SitemapAdapter, is_sunglasses_url
 from glasses_finder.retailers.results import (
@@ -57,4 +57,5 @@ class DirectSightAdapter(SitemapAdapter):
             audience=audience,
             gender=gender,
             availability=normalise_availability(text_field(offer, "availability")),
+            image_url=product_image(product, soup),
         )

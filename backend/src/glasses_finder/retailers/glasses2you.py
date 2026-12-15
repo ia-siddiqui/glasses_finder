@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup, Tag
 
 from glasses_finder.enums import Availability, Retailer, SizeSource
 from glasses_finder.extract.html import split_label, text_of
-from glasses_finder.extract.jsonld import child, find_product, text_field
+from glasses_finder.extract.jsonld import child, find_product, product_image, text_field
 from glasses_finder.normalize import (
     normalise_availability,
     normalise_text,
@@ -131,4 +131,5 @@ class Glasses2YouAdapter(SitemapAdapter):
             audience=audience,
             gender=gender,
             availability=stock if sold_out else Availability.UNKNOWN,
+            image_url=product_image(product, soup),
         )

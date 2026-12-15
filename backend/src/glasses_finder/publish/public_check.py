@@ -18,7 +18,9 @@ from glasses_finder.models import RETAILER_HOSTS, CatalogueFile, Manifest
 from glasses_finder.publish.catalogue import MANIFEST_NAME
 
 
-def find_public_problems(directory: Path, allowed: Collection[Retailer]) -> list[str]:
+def find_public_problems(
+    directory: Path, allowed: Collection[Retailer], photos: Collection[Retailer] = ()
+) -> list[str]:
     """Return every reason not to upload ``directory``. An empty list means it is safe.
 
     The reasons appear in public logs, so they never quote a frame.
@@ -32,6 +34,7 @@ def find_public_problems(directory: Path, allowed: Collection[Retailer]) -> list
     if not manifest.groups:
         problems.append("the catalogue is empty")
     found = {item.id for item in manifest.retailers}
+    with_photos: set[Retailer] = set()
     listed = {file.path: file for group in manifest.groups.values() for file in group.files}
 
     on_disk = {
@@ -53,6 +56,7 @@ def find_public_problems(directory: Path, allowed: Collection[Retailer]) -> list
         if len(frames) != entry.count:
             problems.append(f"{name} has {len(frames)} frames, not {entry.count}")
         found.update(frame.retailer for frame in frames)
+        with_photos.update(frame.retailer for frame in frames if frame.image_url is not None)
         misplaced = sum(
             urlsplit(frame.url).netloc != RETAILER_HOSTS[frame.retailer] for frame in frames
         )
@@ -62,4 +66,7 @@ def find_public_problems(directory: Path, allowed: Collection[Retailer]) -> list
     not_allowed = sorted(found - set(allowed))
     if not_allowed:
         problems.append(f"not approved for publishing: {', '.join(not_allowed)}")
+    photos_not_allowed = sorted(with_photos - set(photos))
+    if photos_not_allowed:
+        problems.append(f"photos not approved for publishing: {', '.join(photos_not_allowed)}")
     return problems

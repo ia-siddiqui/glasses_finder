@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -181,6 +181,28 @@ describe("FrameCard", () => {
     const card = show({ arm_mm: null, colours: [] });
     expect(card.queryByText("Arm")).not.toBeInTheDocument();
   });
+
+  it("shows the retailer's photo without sending which page it was on", () => {
+    const card = show({ image_url: "https://images.example.com/a.jpg" });
+    const photo = card.getByRole("presentation");
+    expect(photo).toHaveAttribute("src", "https://images.example.com/a.jpg");
+    expect(photo).toHaveAttribute("referrerpolicy", "no-referrer");
+    expect(photo).toHaveAttribute("loading", "lazy");
+  });
+
+  it("hides a photo that fails to load", () => {
+    const card = show({ image_url: "https://images.example.com/gone.jpg" });
+    fireEvent.error(card.getByRole("presentation"));
+    expect(card.queryByRole("presentation")).not.toBeInTheDocument();
+    expect(card.getByRole("heading")).toBeInTheDocument();
+  });
+
+  it.each([null, undefined, "", "http://images.example.com/a.jpg", "javascript:alert(1)"])(
+    "shows no photo for %j",
+    (image_url) => {
+      expect(show({ image_url }).queryByRole("presentation")).not.toBeInTheDocument();
+    },
+  );
 
   it.each([
     [{ name: "OX8191", brand: "Oakley" }, "Oakley OX8191"],

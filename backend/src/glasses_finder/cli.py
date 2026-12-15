@@ -186,6 +186,7 @@ def _run_publish(
 ) -> int:
     config = load_config()
     retailers = config.enabled_retailers if include_prototypes else config.public_retailers
+    photos = config.enabled_retailers if include_prototypes else config.public_photo_retailers
     if not retailers:
         print(
             "No retailer is approved for publishing. For private use, add --include-prototypes.",
@@ -201,14 +202,16 @@ def _run_publish(
         output or data / default_folder,
         datetime.now(UTC),
         accept_drop=accept_drop,
+        photos=photos,
     )
     print(format_publish_report(report))
     return 0 if report.published else 1
 
 
 def _run_check_public(directory: Path) -> int:
-    allowed = load_config().public_retailers
-    problems = find_public_problems(directory, allowed)
+    config = load_config()
+    allowed = config.public_retailers
+    problems = find_public_problems(directory, allowed, config.public_photo_retailers)
     if problems:
         print(f"Do not publish: {'; '.join(problems)}", file=sys.stderr)
         return 1

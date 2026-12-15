@@ -43,6 +43,7 @@ export interface CatalogueFrame {
   price_pence: number;
   availability: "in_stock" | "limited" | "in_store_only" | "unknown";
   url: string;
+  image_url?: string | null;
 }
 /**
  * The small file the website reads first. Groups without frames are left out.

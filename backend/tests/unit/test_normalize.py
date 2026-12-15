@@ -11,6 +11,7 @@ from glasses_finder.normalize import (
     NormalisationError,
     SizeTriple,
     TrailingSlash,
+    image_url,
     normalise_availability,
     normalise_gender,
     normalise_text,
@@ -247,3 +248,23 @@ def test_normalise_url_is_idempotent(path: str, query: str, mode: TrailingSlash)
 )
 def test_read_wearer(label: str | None, expected: tuple[Audience, Gender]) -> None:
     assert read_wearer(label) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("https://cdn.example.com/a.jpg?w=400&h=300", "https://cdn.example.com/a.jpg?w=400&h=300"),
+        ("  https://cdn.example.com/a.jpg ", "https://cdn.example.com/a.jpg"),
+        ("http://cdn.example.com/a.jpg", None),
+        ("//cdn.example.com/a.jpg", None),
+        ("javascript:alert(1)", None),
+        ('https://cdn.example.com/a.jpg" onerror="x', None),
+        ("https://cdn.example.com/a b.jpg", None),
+        ("https://", None),
+        ("https://cdn.example.com/" + "a" * 1000, None),
+        (None, None),
+        (42, None),
+    ],
+)
+def test_image_url_only_accepts_safe_addresses(value: object, expected: str | None) -> None:
+    assert image_url(value) == expected

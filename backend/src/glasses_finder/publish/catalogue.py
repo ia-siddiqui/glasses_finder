@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -81,9 +81,13 @@ def build_catalogue(
     names: Mapping[Retailer, str],
     now: datetime,
     *,
+    photos: Collection[Retailer] = (),
     max_bytes: int = MAX_FILE_BYTES,
 ) -> Catalogue:
-    """Group frames by who they are for. The same frames always give the same files."""
+    """Group frames by who they are for. The same frames always give the same files.
+
+    Photo addresses are only kept for the retailers in ``photos``.
+    """
     groups: dict[CatalogueGroup, list[CatalogueFrame]] = {}
     retailers = []
     for retailer in sorted(records):
@@ -98,7 +102,7 @@ def build_catalogue(
             )
         )
         for record in searchable:
-            frame = CatalogueFrame.from_record(record)
+            frame = CatalogueFrame.from_record(record, with_photo=retailer in photos)
             for group in record.catalogue_groups:
                 groups.setdefault(group, []).append(frame)
 

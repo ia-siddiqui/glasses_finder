@@ -14,6 +14,7 @@ from glasses_finder.extract.jsonld import (
     JsonObject,
     child,
     find_product,
+    product_image,
     properties,
     text_field,
 )
@@ -87,4 +88,5 @@ class VisionExpressAdapter(SitemapAdapter):
             audience=audience,
             gender=gender,
             availability=normalise_availability(text_field(offer, "availability")),
+            image_url=product_image(product, soup),
         )

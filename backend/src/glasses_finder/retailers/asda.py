@@ -9,7 +9,7 @@ from bs4 import BeautifulSoup
 
 from glasses_finder.enums import Retailer, SizeSource
 from glasses_finder.extract.html import text_of
-from glasses_finder.extract.jsonld import child, find_product, text_field
+from glasses_finder.extract.jsonld import child, find_product, product_image, text_field
 from glasses_finder.normalize import (
     SizeTriple,
     normalise_availability,
@@ -97,4 +97,5 @@ class AsdaAdapter(SitemapAdapter):
             audience=audience,
             gender=gender,
             availability=normalise_availability(text_field(offer, "availability")),
+            image_url=product_image(product, soup),
         )

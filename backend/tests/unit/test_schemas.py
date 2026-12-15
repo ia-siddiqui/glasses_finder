@@ -28,6 +28,7 @@ CATALOGUE: dict[str, Any] = {
             "price_pence": 13_000,
             "availability": "in_store_only",
             "url": "https://opticians.asda.com/glasses/details/adidas-sport-sp5072-black-53-17",
+            "image_url": "https://images.example.com/frame.jpg?w=400",
         }
     ],
 }

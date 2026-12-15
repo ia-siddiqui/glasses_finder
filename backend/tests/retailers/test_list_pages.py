@@ -204,8 +204,9 @@ def card(
     name: str = "Acme",
     sizes: str = PERFECT_SIZES,
     price: str = '<span class="line-through">£46</span> £23',
+    photos: str = "",
 ) -> str:
-    return f"""<div class="product-box"><h4>
+    return f"""<div class="product-box">{photos}<h4>
     <span id="ShortlistIcon{sku}"><a><i></i></a></span>
     <span id="ShortlistIconMbl{sku}"><a><i></i></a></span>
     <a href="/{category}-glasses/acme-{sku}.htm">{name} {sku}</a></h4>
@@ -256,6 +257,28 @@ def test_perfect_glasses_reads_every_field(web: respx.MockRouter, clock: FakeClo
             availability=Availability.UNKNOWN,
         )
     }
+
+
+@pytest.mark.parametrize(
+    ("photos", "expected"),
+    [
+        (
+            '<img src="https://cdn.example.com/a.jpg" alt="Acme">'
+            '<img src="/images/hover-image.gif" alt="Frame Measurement">',
+            "https://cdn.example.com/a.jpg",
+        ),
+        ('<img src="https://cdn.example.com/m.gif" alt="Frame Measurement">', None),
+        ('<img src="/images/a.jpg" alt="Acme">', None),
+        ("", None),
+    ],
+)
+def test_perfect_glasses_photo(
+    web: respx.MockRouter, clock: FakeClock, photos: str, expected: str | None
+) -> None:
+    perfect_lists(web, {MEN_LIST: listing([card(1, photos=photos)])})
+    result = (discover_perfect(clock).results or {})[perfect_url(1)]
+    assert isinstance(result, Parsed)
+    assert result.image_url == expected
 
 
 def test_perfect_glasses_merges_lists(web: respx.MockRouter, clock: FakeClock) -> None:
