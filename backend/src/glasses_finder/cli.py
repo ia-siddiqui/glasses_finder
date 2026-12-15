@@ -14,6 +14,7 @@ from glasses_finder.config import load_config
 from glasses_finder.crawl.probe import default_client_factory, format_results, probe
 from glasses_finder.crawl.runner import RunReport, format_report, run_retailer
 from glasses_finder.enums import Retailer
+from glasses_finder.publish.public_check import find_public_problems
 from glasses_finder.publish.publisher import format_publish_report, publish
 from glasses_finder.retailers.registry import ADAPTERS
 from glasses_finder.schemas import DEFAULT_CONTRACTS_DIR, outdated_schemas, write_schemas
@@ -88,6 +89,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="confirm that a large fall in this retailer's frames is genuine (repeatable)",
     )
+
+    check = commands.add_parser(
+        "check-public", help="fail unless a folder holds only data that may be published"
+    )
+    check.add_argument("directory", type=Path, help="the website's finished data folder")
     return parser
 
 
@@ -179,11 +185,7 @@ def _run_publish(
     data: Path, output: Path | None, include_prototypes: bool, accept_drop: Sequence[Retailer]
 ) -> int:
     config = load_config()
-    retailers = [
-        retailer
-        for retailer in config.enabled_retailers
-        if include_prototypes or config.retailers[retailer].approval == "approved"
-    ]
+    retailers = config.enabled_retailers if include_prototypes else config.public_retailers
     if not retailers:
         print(
             "No retailer is approved for publishing. For private use, add --include-prototypes.",
@@ -202,6 +204,16 @@ def _run_publish(
     )
     print(format_publish_report(report))
     return 0 if report.published else 1
+
+
+def _run_check_public(directory: Path) -> int:
+    allowed = load_config().public_retailers
+    problems = find_public_problems(directory, allowed)
+    if problems:
+        print(f"Do not publish: {'; '.join(problems)}", file=sys.stderr)
+        return 1
+    print(f"Safe to publish. Only contains approved retailers: {', '.join(allowed)}")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -223,5 +235,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_retailers(args.access)
     if args.command == "publish":
         return _run_publish(args.data, args.output, args.include_prototypes, args.accept_drop)
+    if args.command == "check-public":
+        return _run_check_public(args.directory)
     parser.print_help()
     return 0

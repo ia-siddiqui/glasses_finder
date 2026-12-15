@@ -66,6 +66,13 @@ class Config(_Model):
     def enabled_retailers(self) -> tuple[Retailer, ...]:
         return tuple(item for item in Retailer if self.retailers[item].enabled)
 
+    @property
+    def public_retailers(self) -> tuple[Retailer, ...]:
+        """Those whose frames may appear on the public website."""
+        return tuple(
+            item for item in self.enabled_retailers if self.retailers[item].approval == "approved"
+        )
+
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
     return Config.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))

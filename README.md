@@ -75,3 +75,9 @@ npm run dev
 `npm run types` regenerates `src/lib/generated-types.ts` after the files in `contracts/` change.
 
 `npm run build` writes the static site to `frontend/out/`. Run `npm run preview` to serve it locally.
+
+## Deployment
+
+The "Deploy website" workflow builds the site with approved retailers only and uploads it to Cloudflare after each "Scrape" run. Just before the upload, `glasses-finder check-public` reads the finished files and stops the deployment if they contain any other retailer. Until the variable `PUBLIC_SITE` is `on`, it only rehearses and uploads nothing.
+
+Never deploy from a computer, because a local build usually holds the private catalogue.

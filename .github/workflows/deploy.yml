@@ -1,0 +1,107 @@
+name: Deploy website
+
+# Builds the website with approved retailers only and uploads it to Cloudflare, after each
+# "Scrape" run or by hand.
+#
+# Off until the variable PUBLIC_SITE is set to "on". Until then, running it by hand does
+# everything except the upload. Uploading also needs these secrets:
+#   CLOUDFLARE_API_TOKEN    a token that can edit Workers
+#   CLOUDFLARE_ACCOUNT_ID   the account to upload to
+#
+# Logs here are public. They must only ever show counts and reasons.
+on:
+  workflow_run:
+    workflows: [Scrape]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# An upload is never interrupted. If several are waiting, only the newest runs.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    # A scrape counts as failed if one retailer failed, but the others still have new data.
+    if: >-
+      github.ref == 'refs/heads/main' && vars.DATA_REPOSITORY != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (vars.PUBLIC_SITE == 'on' && github.event.workflow_run.conclusion != 'cancelled'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.DATA_REPOSITORY }}
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
+          path: private-data
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/python -m pip install --quiet -e backend
+          npm ci --prefix frontend
+
+      # Never add --include-prototypes here.
+      - name: Build the public catalogue
+        working-directory: backend
+        run: |
+          set -o pipefail
+          .venv/bin/glasses-finder publish --data ../private-data --output ../public-catalogue \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the website
+        working-directory: frontend
+        run: |
+          npm run data -- ../public-catalogue
+          npm run build
+
+      # Reads the finished website, so a mistake in any step above is still caught.
+      - name: Check that only approved retailers are included
+        working-directory: backend
+        run: |
+          set -o pipefail
+          .venv/bin/glasses-finder check-public ../frontend/out/data \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Rehearse the upload
+        if: vars.PUBLIC_SITE != 'on'
+        working-directory: frontend
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx --no-install wrangler deploy --dry-run
+          echo "Rehearsal only. Nothing was uploaded." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: vars.PUBLIC_SITE == 'on'
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx --no-install wrangler deploy
+          echo "Uploaded." | tee -a "$GITHUB_STEP_SUMMARY"
